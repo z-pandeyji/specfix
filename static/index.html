@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SpecFix AI</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0a0a0a;
+            --surface: #111111;
+            --border: #222222;
+            --accent: #d4ff00;
+            --accent2: #ff6b35;
+            --text: #f0f0f0;
+            --muted: #666666;
+            --radius: 4px;
+        }
+
+        html,
+        body {
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* ── Noise overlay ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ── Layout ── */
+        .wrapper {
+            position: relative;
+            z-index: 1;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 60px 20px 80px;
+        }
+
+        /* ── Header ── */
+        header {
+            width: 100%;
+            max-width: 720px;
+            margin-bottom: 56px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            animation: fadeDown 0.6s ease both;
+        }
+
+        .logo {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .logo-name {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            line-height: 1;
+        }
+
+        .logo-name span {
+            color: var(--accent);
+        }
+
+        .logo-tag {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .badge {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding: 5px 10px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--muted);
+            background: var(--surface);
+            white-space: nowrap;
+            margin-top: 4px;
+        }
+
+        /* ── Card ── */
+        .card {
+            width: 100%;
+            max-width: 720px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 32px;
+            animation: fadeUp 0.6s ease 0.1s both;
+        }
+
+        .card-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 140px;
+            resize: vertical;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            color: var(--text);
+            font-family: 'DM Mono', monospace;
+            font-size: 14px;
+            line-height: 1.7;
+            padding: 16px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea::placeholder {
+            color: var(--muted);
+        }
+
+        textarea:focus {
+            border-color: #444;
+        }
+
+        .char-count {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            text-align: right;
+            margin-top: 6px;
+        }
+
+        .char-count.warn {
+            color: var(--accent2);
+        }
+
+        /* ── Button ── */
+        .btn-row {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        button {
+            cursor: pointer;
+            font-family: 'Syne', sans-serif;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            border: none;
+            border-radius: var(--radius);
+            transition: all 0.15s ease;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #0a0a0a;
+            font-size: 14px;
+            padding: 12px 28px;
+            flex-shrink: 0;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background: #c8f200;
+            transform: translateY(-1px);
+        }
+
+        .btn-primary:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: transparent;
+            color: var(--muted);
+            font-size: 13px;
+            padding: 12px 16px;
+            border: 1px solid var(--border);
+        }
+
+        .btn-clear:hover {
+            color: var(--text);
+            border-color: #444;
+        }
+
+        /* ── Spinner ── */
+        .spinner {
+            display: none;
+            width: 18px;
+            height: 18px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            flex-shrink: 0;
+        }
+
+        .spinner.active {
+            display: block;
+        }
+
+        /* ── Result ── */
+        .result {
+            width: 100%;
+            max-width: 720px;
+            margin-top: 24px;
+            animation: fadeUp 0.4s ease both;
+            display: none;
+        }
+
+        .result.visible {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .result-pill {
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            padding: 4px 10px;
+            border-radius: 2px;
+            font-weight: 500;
+        }
+
+        .pill-done {
+            background: rgba(212, 255, 0, 0.12);
+            color: var(--accent);
+            border: 1px solid rgba(212, 255, 0, 0.25);
+        }
+
+        .pill-ask {
+            background: rgba(255, 107, 53, 0.12);
+            color: var(--accent2);
+            border: 1px solid rgba(255, 107, 53, 0.25);
+        }
+
+        .pill-error {
+            background: rgba(255, 80, 80, 0.1);
+            color: #ff5555;
+            border: 1px solid rgba(255, 80, 80, 0.2);
+        }
+
+        .result-box {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 24px;
+            position: relative;
+        }
+
+        .result-box .field-label {
+            font-family: 'DM Mono', monospace;
+            font-size: 10px;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .result-box .field-value {
+            font-size: 15px;
+            line-height: 1.7;
+            color: var(--text);
+        }
+
+        .result-box .field-value.accent {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent);
+            line-height: 1.5;
+        }
+
+        .result-box .field-value.question {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--accent2);
+            line-height: 1.5;
+        }
+
+        .divider {
+            height: 1px;
+            background: var(--border);
+            margin: 20px 0;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-size: 11px;
+            font-family: 'DM Mono', monospace;
+            letter-spacing: 0.05em;
+            padding: 5px 10px;
+            border-radius: var(--radius);
+            transition: all 0.15s;
+        }
+
+        .copy-btn:hover {
+            color: var(--text);
+            border-color: #444;
+        }
+
+        /* ── Error state ── */
+        .error-box {
+            background: rgba(255, 80, 80, 0.05);
+            border: 1px solid rgba(255, 80, 80, 0.2);
+            border-radius: 8px;
+            padding: 20px 24px;
+            font-family: 'DM Mono', monospace;
+            font-size: 13px;
+            color: #ff5555;
+            line-height: 1.6;
+        }
+
+        /* ── Footer ── */
+        footer {
+            margin-top: 56px;
+            font-family: 'DM Mono', monospace;
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.06em;
+            text-align: center;
+            animation: fadeUp 0.6s ease 0.3s both;
+        }
+
+        /* ── Animations ── */
+        @keyframes fadeUp {
+            from {
+                opacity: 0;
+                transform: translateY(16px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeDown {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 600px) {
+            .wrapper {
+                padding: 36px 16px 60px;
+            }
+
+            .card {
+                padding: 20px;
+            }
+
+            .logo-name {
+                font-size: 22px;
+            }
+
+            .btn-row {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="wrapper">
+
+        <header>
+            <div class="logo">
+                <div class="logo-name">Spec<span>Fix</span></div>
+                <div class="logo-tag">Requirement Intelligence</div>
+            </div>
+            <div class="badge">v1.0 · Powered by Gemini</div>
+        </header>
+
+        <div class="card">
+            <div class="card-label">Your Requirement</div>
+            <textarea id="inputText"
+                placeholder="Describe what you need built, changed, or improved. Be as specific or vague as you like — SpecFix will handle the rest."
+                maxlength="2000"></textarea>
+            <div class="char-count" id="charCount">0 / 2000</div>
+
+            <div class="btn-row">
+                <button class="btn-primary" id="analyzeBtn" onclick="analyze()">Analyze →</button>
+                <button class="btn-clear" id="clearBtn" onclick="clearAll()">Clear</button>
+                <div class="spinner" id="spinner"></div>
+            </div>
+        </div>
+
+        <div class="result" id="result"></div>
+
+        <footer>specfix-ai · built with google adk</footer>
+
+    </div>
+
+    <script>
+        const API_BASE = 'https://specfix-ai-aovuifhkmq-el.a.run.app';  // same origin — set to your Cloud Run URL if different
+
+        const inputEl = document.getElementById('inputText');
+        const charCount = document.getElementById('charCount');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const spinner = document.getElementById('spinner');
+        const resultEl = document.getElementById('result');
+
+        inputEl.addEventListener('input', () => {
+            const len = inputEl.value.length;
+            charCount.textContent = `${len} / 2000`;
+            charCount.classList.toggle('warn', len > 1800);
+        });
+
+        function setLoading(on) {
+            analyzeBtn.disabled = on;
+            spinner.classList.toggle('active', on);
+            analyzeBtn.textContent = on ? 'Analyzing…' : 'Analyze →';
+        }
+
+        function clearAll() {
+            inputEl.value = '';
+            charCount.textContent = '0 / 2000';
+            charCount.classList.remove('warn');
+            resultEl.classList.remove('visible');
+            resultEl.innerHTML = '';
+            inputEl.focus();
+        }
+
+        async function analyze() {
+            const text = inputEl.value.trim();
+            if (!text) { inputEl.focus(); return; }
+
+            setLoading(true);
+            resultEl.classList.remove('visible');
+            resultEl.innerHTML = '';
+
+            try {
+                const res = await fetch(`${API_BASE}/analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ text }),
+                });
+
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showError(data.detail || 'Something went wrong.');
+                    return;
+                }
+
+                renderResult(data);
+
+            } catch (err) {
+                showError('Could not reach the server. Make sure the API is running.');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        function renderResult(data) {
+            if (data.status === 'completed') {
+                resultEl.innerHTML = `
+        <div class="result-header">
+          <span class="result-pill pill-done">✓ Rewritten</span>
+        </div>
+        <div class="result-box">
+          <button class="copy-btn" onclick="copyText(this, ${JSON.stringify(data.rewritten_requirement)})">Copy</button>
+          <div class="field-label">Original Input</div>
+          <div class="field-value">${escHtml(data.input)}</div>
+          <div class="divider"></div>
+          <div class="field-label">Rewritten Requirement</div>
+          <div class="field-value accent">${escHtml(data.rewritten_requirement)}</div>
+        </div>
+      `;
+            } else if (data.status === 'needs_clarification') {
+                resultEl.innerHTML = `
+        <div class="result-header">
+          <span class="result-pill pill-ask">? Clarification Needed</span>
+        </div>
+        <div class="result-box">
+          <div class="field-label">Original Input</div>
+          <div class="field-value">${escHtml(data.input)}</div>
+          <div class="divider"></div>
+          <div class="field-label">Clarifying Question</div>
+          <div class="field-value question">${escHtml(data.clarifying_question)}</div>
+        </div>
+      `;
+            } else if (data.raw_output) {
+                resultEl.innerHTML = `
+        <div class="result-header">
+          <span class="result-pill pill-error">Raw Output</span>
+        </div>
+        <div class="error-box">${escHtml(data.raw_output)}</div>
+      `;
+            } else {
+                showError('Unexpected response format from API.');
+                return;
+            }
+
+            resultEl.classList.add('visible');
+            resultEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        function showError(msg) {
+            resultEl.innerHTML = `
+      <div class="result-header">
+        <span class="result-pill pill-error">Error</span>
+      </div>
+      <div class="error-box">${escHtml(msg)}</div>
+    `;
+            resultEl.classList.add('visible');
+        }
+
+        function copyText(btn, text) {
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = 'Copy', 1800);
+            });
+        }
+
+        function escHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // Allow Ctrl+Enter to submit
+        inputEl.addEventListener('keydown', e => {
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') analyze();
+        });
+    </script>
+</body>
+
+</html>
